@@ -77,6 +77,25 @@ public sealed class ConfigMigrationTests
         Assert.Empty(config.OcclusionFloorBySound);
     }
 
+    [Fact]
+    public void A_file_from_before_sound_trims_gets_the_weather_rumble_default()
+    {
+        // The property is new; a file written before it has no key and takes the initializer.
+        SpatialAudioConfig? config = Newtonsoft.Json.JsonConvert.DeserializeObject<SpatialAudioConfig>(
+            """{ "ConfigVersion": 2, "HighPassHzBySound": { "*step*": 80 } }""");
+        Assert.NotNull(config);
+        Assert.Equal(SpatialAudioConfig.DefaultVolumeTrims(), config.VolumeDbBySound);
+    }
+
+    [Fact]
+    public void An_emptied_sound_trim_table_stays_empty()
+    {
+        SpatialAudioConfig? config = Newtonsoft.Json.JsonConvert.DeserializeObject<SpatialAudioConfig>(
+            """{ "ConfigVersion": 2, "VolumeDbBySound": {} }""");
+        Assert.NotNull(config);
+        Assert.Empty(config.VolumeDbBySound);
+    }
+
     private static EngineDefaults Defaults() => new(
         BlockFrames: 256, MaxVoices: 4096, MaxRealVoices: 256, MaxBinauralVoices: 64,
         OcclusionSamples: 16, OcclusionRateHz: 30,

@@ -179,6 +179,23 @@ public sealed class SpatialAudioConfig
         ["*step*"] = 80f,
     };
 
+    /// <summary>
+    /// A level trim in dB for chosen sounds, by asset path (<c>*</c> matches anything; the first
+    /// match wins). The default turns the weather rumble down to 30% (-10.5 dB): its deep bed is
+    /// far louder than the rain and wind around it, especially on stereo and headphones. A trim of
+    /// 0 dB exempts what it matches from the rules after it.
+    /// </summary>
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public Dictionary<string, float> VolumeDbBySound { get; set; } = DefaultVolumeTrims();
+
+    /// <summary>The weather beds that rumble: their recordings carry far more low end than the rest of the weather.</summary>
+    public static Dictionary<string, float> DefaultVolumeTrims() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["*weather/*tremble*"] = -10.5f,
+        ["*weather/*grumble*"] = -10.5f,
+        ["*weather/*rumble*"] = -10.5f,
+    };
+
     /// <summary>Rays per sound for occlusion (more: smoother edges, more CPU). 0 = 16.</summary>
     public int OcclusionSamples { get; set; }
 

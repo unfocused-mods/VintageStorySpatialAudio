@@ -29,3 +29,4 @@ Each ADR records one decision: the context, the choice and its consequences. ADR
 | [0022](0022-a-sound-can-be-given-a-floor-under-occlusion.md) | A sound can be given a floor under occlusion, for calls that carry past where paths reach | Accepted, amended by 0023 |
 | [0023](0023-calls-carry-by-default.md) | Calls carry by default: wolf, elk and caribou ship with a floor (amends 0022) | Accepted |
 | [0024](0024-a-sound-can-be-high-passed.md) | A sound can be high-passed, and footsteps are by default (ABI 19) | Accepted |
+| [0025](0025-a-sound-can-be-turned-down.md) | A sound can be turned down, and the weather rumble is by default (30%) | Proposed |

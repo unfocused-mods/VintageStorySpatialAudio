@@ -43,6 +43,12 @@ public sealed class SpatialAudioSound : ILoadedSound
     /// </summary>
     public static HighPassFilters HighPassFilters { get; set; } = HighPassFilters.None;
 
+    /// <summary>
+    /// The sounds that are turned down, and by how much (<c>VolumeDbBySound</c>). Set from the
+    /// config at takeover; <see cref="VolumeTrims.None"/> by default.
+    /// </summary>
+    public static VolumeTrims VolumeTrims { get; set; } = VolumeTrims.None;
+
     private readonly AudioSession session;
     private readonly Func<AudioAsset?> resolveAsset;
     private readonly Lock gate = new();
@@ -133,6 +139,12 @@ public sealed class SpatialAudioSound : ILoadedSound
     }
 
     private float EffectivePitch => Math.Clamp(Params.Pitch + pitchOffset, 0.1f, 3f);
+
+    /// <summary>How much this sound is turned down (1 = as asked), from <see cref="VolumeTrims"/>.</summary>
+    private float Trim => VolumeTrims.For(Params.Location?.ToString());
+
+    /// <summary>The gain to play at: what the game asked for, less the sound's trim.</summary>
+    private float TrimmedGain => Params.Volume * Trim;
 
     public void Start()
     {
@@ -299,7 +311,7 @@ public sealed class SpatialAudioSound : ILoadedSound
 
             Voice v = voice;
             ulong token = fadeToken;
-            session.Guard(() => v.FadeTo(target, seconds, token));
+            session.Guard(() => v.FadeTo(target * Trim, seconds, token));
         }
     }
 
@@ -385,7 +397,7 @@ public sealed class SpatialAudioSound : ILoadedSound
             try
             {
                 voice = session.Engine.CreateVoice(
-                    asset, SoundCategories.BusFor(Params.SoundType), Params.Volume, EffectivePitch, Params.ShouldLoop, Placement(Params, session.Origin));
+                    asset, SoundCategories.BusFor(Params.SoundType), TrimmedGain, EffectivePitch, Params.ShouldLoop, Placement(Params, session.Origin));
             }
             catch (Exception ex) when (ex is NativeException or ObjectDisposedException)
             {
@@ -415,7 +427,7 @@ public sealed class SpatialAudioSound : ILoadedSound
 
                 if (pendingFade is (float target, float seconds))
                 {
-                    v.FadeTo(target, seconds, fadeToken);
+                    v.FadeTo(target * Trim, seconds, fadeToken);
                 }
 
                 if (pendingState == VoiceState.Playing)
@@ -553,7 +565,7 @@ public sealed class SpatialAudioSound : ILoadedSound
         if (voice is not null && fadeState == 0)
         {
             Voice v = voice;
-            float gain = Params.Volume;
+            float gain = TrimmedGain;
             session.Guard(() => v.SetGain(gain));
         }
     }

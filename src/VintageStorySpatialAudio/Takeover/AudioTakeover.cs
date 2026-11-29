@@ -103,6 +103,7 @@ internal sealed class AudioTakeover : IDisposable
             : 1f;
         SpatialAudioSound.HighPassFilters = HighPassFilters.Build(config.HighPassHzBySound, logger.Warning);
         SpatialAudioSound.OcclusionFloors = OcclusionFloors.Build(config.OcclusionFloorBySound, logger.Warning);
+        SpatialAudioSound.VolumeTrims = VolumeTrims.Build(config.VolumeDbBySound, logger.Warning);
         var takeover = new AudioTakeover(api, logger, session, members, config);
         try
         {

@@ -1,6 +1,7 @@
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using VintageStorySpatialAudio.Config;
 using VintageStorySpatialAudio.Native;
 using VintageStorySpatialAudio.Takeover;
 
@@ -217,6 +218,48 @@ public sealed class SpatialAudioSoundTests
         rig.Session.ApplyLevels(new AudioLevels(50, AllBuses(100, music: 50), Headphones: false));
         rig.Render(0.02);
         Assert.True(Math.Abs((rig.RenderRms(0.1) / full) - 0.25) < 0.01);
+    }
+
+    [Fact]
+    public void A_sound_can_be_turned_down_by_its_name()
+    {
+        // The weather rumble ships turned down to 30% (VolumeDbBySound, -10.5 dB). The trim is
+        // applied to the voice's gain, so it holds whether the game sets the volume, starts or
+        // fades the sound.
+        using var rig = new Rig();
+        VolumeTrims previous = SpatialAudioSound.VolumeTrims;
+        try
+        {
+            SpatialAudioSound.VolumeTrims = VolumeTrims.None;
+
+            static SoundParams Rumble() => new()
+            {
+                Location = new AssetLocation("game:sounds/weather/tracks/verylowtremble.ogg"),
+                ShouldLoop = true,
+                SoundType = EnumSoundType.Weather,
+            };
+
+            SpatialAudioSound full = rig.Session.CreateSound(Rumble(), () => rig.Asset, 1);
+            full.Start();
+            rig.Render(0.1);
+            double untrimmed = rig.RenderRms(0.2);
+            full.Stop();
+            full.Dispose();
+            rig.Render(0.05);
+
+            SpatialAudioSound.VolumeTrims = VolumeTrims.Build(new SpatialAudioConfig().VolumeDbBySound);
+            SpatialAudioSound quiet = rig.Session.CreateSound(Rumble(), () => rig.Asset, 1);
+            quiet.Start();
+            rig.Render(0.1);
+            double trimmed = rig.RenderRms(0.2);
+
+            Assert.Equal(0.30, trimmed / untrimmed, 2);
+            quiet.Dispose();
+        }
+        finally
+        {
+            SpatialAudioSound.VolumeTrims = previous;
+        }
     }
 
     [Fact]

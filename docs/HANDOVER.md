@@ -53,6 +53,18 @@ the sends so the reverb and the paths get the filtered sound too. **ABI 18 -> 19
 pack is re-released as 0.2.1 as well** (ADR 0021), with its floor on the mod moved to 0.2.1.
 There is no live command for the corner yet: it is read at start-up.
 
+## The weather rumble is turned down (ADR 0025)
+
+The rumble under the rain is far louder than the rain and wind around it, especially on Linux with
+stereo speakers or headphones: a player reported it needs to come down from 100% to about 30%.
+`VolumeDbBySound` is a per-sound gain in dB, mapped by asset path with the rules of
+`OcclusionFloorBySound` (`*`, first match wins, a 0 dB rule exempts). It is applied to the voice
+gain, so it holds for beds, positioned sounds, streams and fades. **The default turns
+`*weather/*tremble*`, `*weather/*grumble*` and `*weather/*rumble*` down by 10.5 dB (30%)**; rain,
+wind, hail and lightning are untouched. No ABI change: the engine already has
+`vsa_voice_set_gain` and `vsa_voice_fade`. A file written before this has no `VolumeDbBySound` and
+takes the default; an emptied table sticks.
+
 ## Calls can be given a floor under occlusion (ADR 0022, ABI 18)
 
 A wolf's howl is started out to 660 m and then killed by the near ground. The cause is that

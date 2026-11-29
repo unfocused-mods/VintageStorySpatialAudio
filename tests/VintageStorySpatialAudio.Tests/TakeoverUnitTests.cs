@@ -290,3 +290,96 @@ public sealed class HighPassFilterTests
         Assert.Equal(0f, HighPassFilters.Build(null).For("x/step"));
     }
 }
+
+/// <summary>VolumeDbBySound: which sounds are turned down, and by how much.</summary>
+public sealed class VolumeTrimTests
+{
+    [Fact]
+    public void By_default_the_weather_rumble_is_turned_down_and_the_rest_of_the_weather_is_not()
+    {
+        VolumeTrims trims = VolumeTrims.Build(new SpatialAudioConfig().VolumeDbBySound);
+        Assert.True(trims.Any);
+
+        // Vanilla's continuous rumble, the game's thunder grumble, and the effects mod's 5.1 bed.
+        foreach (string location in new[]
+                 {
+                     "game:sounds/weather/tracks/verylowtremble.ogg",
+                     "game:sounds/weather/tracks/lowtremble.ogg",
+                     "game:sounds/weather/lowgrumble.ogg",
+                     "spatialaudioeffects:sounds/weather/rumble-low.ogg",
+                     "sounds/weather/rumble-low",
+                 })
+        {
+            Assert.Equal(0.2985f, trims.For(location), 3);
+        }
+
+        foreach (string location in new[]
+                 {
+                     "game:sounds/weather/tracks/rain-leafless.ogg",
+                     "game:sounds/weather/tracks/rain-leafy.ogg",
+                     "game:sounds/weather/wind-leafless.ogg",
+                     "game:sounds/weather/wind-leafy.ogg",
+                     "game:sounds/weather/tracks/hail.ogg",
+                     "game:sounds/weather/lightning-distant.ogg",
+                     "game:sounds/weather/lightning-near.ogg",
+                 })
+        {
+            Assert.Equal(1f, trims.For(location));
+        }
+
+        Assert.Equal(1f, trims.For(null));
+    }
+
+    [Fact]
+    public void A_sound_is_matched_by_its_name_however_the_engine_spells_it()
+    {
+        VolumeTrims trims = VolumeTrims.Build(new Dictionary<string, float> { ["weather/tracks/verylowtremble"] = -6f });
+        foreach (string spelling in new[]
+                 {
+                     "weather/tracks/verylowtremble",
+                     "game:weather/tracks/verylowtremble",
+                     "game:sounds/weather/tracks/verylowtremble.ogg",
+                     "sounds/weather/tracks/verylowtremble",
+                     "GAME:SOUNDS/WEATHER/TRACKS/VERYLOWTREMBLE.OGG",
+                 })
+        {
+            Assert.Equal(0.5012f, trims.For(spelling), 3);
+        }
+    }
+
+    [Fact]
+    public void The_first_pattern_that_matches_wins_so_the_file_order_is_the_priority()
+    {
+        VolumeTrims trims = VolumeTrims.Build(new Dictionary<string, float>
+        {
+            ["weather/tracks/verylowtremble"] = 0f,
+            ["weather/*tremble*"] = -10.5f,
+        });
+        Assert.Equal(1f, trims.For("weather/tracks/verylowtremble"));
+        Assert.Equal(0.2985f, trims.For("weather/tracks/lowtremble"), 3);
+    }
+
+    [Fact]
+    public void A_trim_outside_the_engines_limits_is_dropped_and_said_so()
+    {
+        var warnings = new List<string>();
+        VolumeTrims trims = VolumeTrims.Build(
+            new Dictionary<string, float>
+            {
+                ["weather/*tremble*"] = -40.1f,
+                ["weather/*grumble*"] = 20.1f,
+                ["weather/*rumble*"] = float.NaN,
+                [" "] = -6f,
+                ["weather/quiet"] = -40f,
+                ["weather/loud"] = 20f,
+            },
+            warnings.Add);
+
+        Assert.Equal(1f, trims.For("weather/tracks/verylowtremble"));
+        Assert.Equal(0.01f, trims.For("weather/quiet"), 3);
+        Assert.Equal(10f, trims.For("weather/loud"), 3);
+        Assert.Equal(4, warnings.Count);
+        Assert.False(VolumeTrims.None.Any);
+        Assert.Equal(1f, VolumeTrims.Build(null).For("weather/tracks/verylowtremble"));
+    }
+}
